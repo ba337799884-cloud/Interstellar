@@ -502,7 +502,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!destination) return;
 
     event.preventDefault();
-    openInNewTab(destination);
+    openInNewTab(destination).catch(error => {
+      console.error("Unable to open the link because the proxy transport did not initialize:", error);
+      alert("The proxy could not start. Reload the page and try again.");
+    });
   }
 
   function createNewTab(startUrl = null) {
