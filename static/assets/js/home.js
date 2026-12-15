@@ -73,10 +73,12 @@ const SplashE = document.getElementById("splash");
 
 const laceSplash = window.laceTitle ? s => window.laceTitle(s, false) : s => s;
 function paintSplash() {
+  if (!SplashE) return;
   SplashE.innerText = laceSplash(SplashT[SplashI]);
 }
 
 function cycleSplash() {
+  if (!SplashE) return;
   SplashI = (SplashI + 1) % SplashT.length;
   paintSplash();
   SplashE.style.animation = "none";
@@ -85,7 +87,7 @@ function cycleSplash() {
 }
 
 paintSplash();
-SplashE.addEventListener("click", cycleSplash);
+SplashE?.addEventListener("click", cycleSplash);
 
 function getRandomUrl() {
   const randomUrls = [
@@ -202,7 +204,7 @@ window.initInterstellarAuth = async nav => {
   }
 };
 
-document.getElementById("about-blank-button").addEventListener("click", openHomeAboutBlank);
+document.getElementById("about-blank-button")?.addEventListener("click", openHomeAboutBlank);
 
 (function buildHeading() {
   const heading = document.querySelector("h1.title");
