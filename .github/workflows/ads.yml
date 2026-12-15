@@ -22,8 +22,9 @@ jobs:
       - name: Setup Ad-Free branch
         run: |
           git fetch origin main
-          if git ls-remote --heads origin Ad-Free; then
-            git checkout Ad-Free
+          if git ls-remote --exit-code --heads origin Ad-Free >/dev/null 2>&1; then
+            git fetch origin Ad-Free:refs/remotes/origin/Ad-Free
+            git checkout -B Ad-Free origin/Ad-Free
             git merge origin/main --no-edit
           else
             git checkout -b Ad-Free origin/main
@@ -43,4 +44,4 @@ jobs:
           fi
 
       - name: Push changes
-        run: git push origin Ad-Free --force
+        run: git push origin Ad-Free
