@@ -38,7 +38,7 @@ jobs:
           if git diff --quiet; then
             echo "No changes detected"
           else
-            git add static/assets/js/m1.js
+            git add static/assets/js/main.js
             git commit -m "Remove legacy ad injection block from main.js"
           fi
 
