@@ -31,3 +31,32 @@ jobs:
 
       - name: Build Interstellar
         run: pnpm build
+
+      - name: Smoke-test server and authentication endpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          PORT=8080 pnpm start > /tmp/interstellar-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          for attempt in {1..30}; do
+            if curl --silent --fail http://127.0.0.1:8080/ >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          curl --silent --show-error --fail http://127.0.0.1:8080/ >/dev/null
+
+          auth_status=$(curl --silent --output /tmp/auth-me.json --write-out '%{http_code}' http://127.0.0.1:8080/auth/me)
+          test "$auth_status" = "401"
+          grep -q '"authenticated":false' /tmp/auth-me.json
+
+          logout_status=$(curl --silent --output /dev/null --write-out '%{http_code}' --request POST http://127.0.0.1:8080/auth/logout)
+          test "$logout_status" = "204"
+
+          google_status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8080/auth/google)
+          test "$google_status" = "503"
+
+          echo "Server root, unauthenticated session, logout, and unconfigured OAuth responses passed."
