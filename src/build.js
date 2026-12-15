@@ -987,7 +987,7 @@ function routeRewriteTable(routes) {
     [`"tabs"`, `"${routes["/tabs"]}"`],
   ];
 }
-const ROUTE_REWRITE_COUNT = 16;
+const ROUTE_REWRITE_COUNT = 15;
 
 function applyRouteRewrites(source, table) {
   let count = 0;
