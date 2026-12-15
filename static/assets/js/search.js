@@ -91,12 +91,11 @@ if (form && input && !isTabsPage()) {
       if (isInTabMode) await navigate(input.value, "");
       else await navigate(input.value, "/tabs");
     } catch (error) {
-      if (error instanceof Error && error.message === "The proxy transport is not ready.") {
-        console.error("Unable to navigate because the proxy transport did not initialize:", error);
-        alert("The proxy could not start. Reload the page and try again.");
-        return;
-      }
-      await navigate(input.value, "/tabs");
+      console.error("Navigation failed; keeping the selected proxy and stopping instead of retrying through another route:", error);
+      const message = error instanceof Error && error.message === "The proxy transport is not ready."
+        ? "The selected proxy is not ready. Reload the page and try again."
+        : "Navigation failed. Your selected proxy was not changed. Check the console for details and try again.";
+      alert(message);
     }
   });
 }
