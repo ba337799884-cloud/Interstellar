@@ -157,6 +157,8 @@ window.initInterstellarAuth = async nav => {
     signIn.id = "google-sign-in";
     signIn.className = "google-sign-in";
     signIn.href = "/auth/google";
+    // Google blocks OAuth pages inside iframes; start the flow in the top-level page.
+    signIn.target = "_top";
     signIn.textContent = "Sign in with Google";
     control.appendChild(signIn);
   };
