@@ -170,3 +170,50 @@ img {
       height: 40px;
    }
 }
+
+
+/* Google account controls */
+.account-control {
+   display: inline-flex;
+   align-items: center;
+   gap: 10px;
+   margin-left: 14px;
+   letter-spacing: normal;
+   text-transform: none;
+   vertical-align: middle;
+}
+.google-sign-in,
+.google-sign-out {
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   border: 1px solid var(--accent, #888);
+   border-radius: 8px;
+   padding: 8px 12px;
+   background: var(--surface, #fff);
+   color: var(--text, #222);
+   font: 600 13px/1.2 "Inter", sans-serif;
+   text-decoration: none;
+   cursor: pointer;
+}
+.google-sign-in:hover,
+.google-sign-out:hover {
+   border-color: var(--accent-hover, var(--accent, #888));
+   color: var(--accent-hover, var(--text, #222));
+}
+.account-label {
+   display: inline-block;
+   max-width: 150px;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+   color: var(--brand-text, var(--text));
+   font: 600 13px/1.2 "Inter", sans-serif;
+   letter-spacing: normal;
+   text-transform: none;
+}
+@media (max-width: 768px) {
+   .account-control { gap: 5px; margin-left: 5px; }
+   .google-sign-in, .google-sign-out { padding: 6px 8px; font-size: 11px; }
+   .account-label { max-width: 72px; font-size: 11px; }
+}
