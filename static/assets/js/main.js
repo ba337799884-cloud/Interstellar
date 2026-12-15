@@ -336,6 +336,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <a class="navbar-link" href="/./settings"><i class="fa-solid fa-gear navbar-icon settings-icon"></i>${obfuscateNav("Settings")}</a>
       </div>`;
     nav.innerHTML = html;
+    window.initInterstellarAuth?.(nav);
   }
 
   // Favicon and Name Logic.
