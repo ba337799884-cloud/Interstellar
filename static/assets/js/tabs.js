@@ -626,8 +626,3 @@ document.addEventListener("DOMContentLoaded", () => {
   createNewTab(takeHandoffUrl());
 });
 
-if (navigator.userAgent.includes("Chrome")) {
-  window.addEventListener("resize", () => {
-    navigator.keyboard.lock(["Escape"]);
-  });
-}
