@@ -513,7 +513,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const tabTitle = document.createElement("span");
     const newIframe = document.createElement("iframe");
 
-    newIframe.sandbox = "allow-same-origin allow-scripts allow-forms allow-pointer-lock allow-modals allow-orientation-lock allow-presentation allow-storage-access-by-user-activation allow-popups allow-downloads";
+    newIframe.sandbox = "allow-same-origin allow-scripts allow-forms allow-pointer-lock allow-modals allow-orientation-lock allow-presentation allow-storage-access-by-user-activation allow-popups allow-popups-to-escape-sandbox allow-downloads";
     newIframe.allow = "autoplay; fullscreen; gamepad; encrypted-media; picture-in-picture; clipboard-read; clipboard-write";
     newIframe.allowFullscreen = true;
 
