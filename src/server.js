@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import http from "node:http";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -110,6 +111,129 @@ mountGhGames(app);
 app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Google OAuth is independent of the proxy routes and Wisp upgrade handler.
+const AUTH_COOKIE_SECURE = req => req.secure || req.get("x-forwarded-proto") === "https";
+const AUTH_COOKIE_OPTIONS = req => ({
+  httpOnly: true,
+  secure: AUTH_COOKIE_SECURE(req),
+  sameSite: "lax",
+  path: "/",
+});
+const signAuthValue = value =>
+  createHmac("sha256", process.env.GOOGLE_SESSION_SECRET).update(value).digest("base64url");
+
+function readAuthSession(value) {
+  if (!value || !process.env.GOOGLE_SESSION_SECRET) return null;
+  const separator = value.lastIndexOf(".");
+  if (separator < 1) return null;
+  const payload = value.slice(0, separator);
+  const signature = value.slice(separator + 1);
+  const expected = signAuthValue(payload);
+  const actualBuffer = Buffer.from(signature);
+  const expectedBuffer = Buffer.from(expected);
+  if (actualBuffer.length !== expectedBuffer.length || !timingSafeEqual(actualBuffer, expectedBuffer)) return null;
+  try {
+    const session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    return session.expiresAt > Date.now() ? session.user : null;
+  } catch {
+    return null;
+  }
+}
+
+app.get("/auth/google", (req, res) => {
+  const { GOOGLE_CLIENT_ID, GOOGLE_REDIRECT_URI, GOOGLE_SESSION_SECRET } = process.env;
+  if (!GOOGLE_CLIENT_ID || !GOOGLE_REDIRECT_URI || !GOOGLE_SESSION_SECRET) {
+    return res.status(503).send("Google sign-in is not configured. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI, and GOOGLE_SESSION_SECRET.");
+  }
+  const state = randomBytes(32).toString("base64url");
+  res.cookie("google_oauth_state", state, {
+    ...AUTH_COOKIE_OPTIONS(req),
+    maxAge: 10 * 60 * 1000,
+  });
+  const googleUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  googleUrl.search = new URLSearchParams({
+    client_id: GOOGLE_CLIENT_ID,
+    redirect_uri: GOOGLE_REDIRECT_URI,
+    response_type: "code",
+    scope: "openid email profile",
+    state,
+    prompt: "select_account",
+  }).toString();
+  return res.redirect(302, googleUrl.toString());
+});
+
+app.get("/auth/google/callback", async (req, res) => {
+  const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI, GOOGLE_SESSION_SECRET } = process.env;
+  const stateCookie = req.cookies.google_oauth_state;
+  res.clearCookie("google_oauth_state", AUTH_COOKIE_OPTIONS(req));
+  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET || !GOOGLE_REDIRECT_URI || !GOOGLE_SESSION_SECRET) {
+    return res.status(503).send("Google sign-in is not configured on the server.");
+  }
+  if (req.query.error) return res.status(400).send("Google sign-in was cancelled or denied.");
+  if (!req.query.code || typeof req.query.code !== "string" || !stateCookie || typeof req.query.state !== "string" || req.query.state !== stateCookie) {
+    return res.status(400).send("Google sign-in could not be verified. Please try again.");
+  }
+
+  try {
+    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code: req.query.code,
+        client_id: GOOGLE_CLIENT_ID,
+        client_secret: GOOGLE_CLIENT_SECRET,
+        redirect_uri: GOOGLE_REDIRECT_URI,
+        grant_type: "authorization_code",
+      }),
+    });
+    if (!tokenResponse.ok) throw new Error("Google token exchange failed.");
+    const tokenData = await tokenResponse.json();
+    if (!tokenData.access_token) throw new Error("Google did not return an access token.");
+
+    const profileResponse = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    });
+    if (!profileResponse.ok) throw new Error("Google profile lookup failed.");
+    const profile = await profileResponse.json();
+    if (!profile.id || !profile.email || profile.verified_email !== true) {
+      throw new Error("Google did not return a verified account.");
+    }
+
+    const payload = Buffer.from(JSON.stringify({
+      user: { id: String(profile.id), email: String(profile.email), name: String(profile.name ?? ""), picture: String(profile.picture ?? "") },
+      expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
+    })).toString("base64url");
+    const sessionCookie = `${payload}.${signAuthValue(payload)}`;
+    res.cookie("interstellar_session", sessionCookie, {
+      ...AUTH_COOKIE_OPTIONS(req),
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+    return res.redirect(302, "/");
+  } catch (error) {
+    console.error("Google sign-in failed:", error.message);
+    return res.status(502).send("Google sign-in failed. Please try again.");
+  }
+});
+
+app.get("/auth/me", (req, res) => {
+  const user = readAuthSession(req.cookies.interstellar_session);
+  if (!user) {
+    res.clearCookie("interstellar_session", AUTH_COOKIE_OPTIONS(req));
+    return res.status(401).json({ authenticated: false });
+  }
+  return res.set("Cache-Control", "no-store").json({ authenticated: true, user });
+});
+
+app.post("/auth/logout", (_req, res) => {
+  res.clearCookie("interstellar_session", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+  });
+  return res.sendStatus(204);
+});
 
 
 const cacheEnabled = config.cache?.enabled === true;
