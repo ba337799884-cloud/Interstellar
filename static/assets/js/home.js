@@ -138,6 +138,70 @@ function openHomeAboutBlank() {
   cloakHost.location.replace(panicLink);
 }
 
+
+window.initInterstellarAuth = async nav => {
+  const container = nav.querySelector(".nav-bar-right");
+  if (!container || container.querySelector("#account-control")) return;
+
+  const control = document.createElement("div");
+  control.id = "account-control";
+  control.className = "account-control";
+  control.textContent = "Checking account…";
+  container.appendChild(control);
+
+  const showSignIn = () => {
+    control.replaceChildren();
+    const signIn = document.createElement("a");
+    signIn.id = "google-sign-in";
+    signIn.className = "google-sign-in";
+    signIn.href = "/auth/google";
+    signIn.textContent = "Sign in with Google";
+    control.appendChild(signIn);
+  };
+
+  try {
+    const response = await fetch("/auth/me", { credentials: "same-origin", cache: "no-store" });
+    if (!response.ok) {
+      showSignIn();
+      return;
+    }
+    const result = await response.json();
+    if (!result.authenticated || !result.user) {
+      showSignIn();
+      return;
+    }
+
+    control.replaceChildren();
+    const label = document.createElement("span");
+    label.className = "account-label";
+    label.textContent = result.user.name || result.user.email;
+    label.title = result.user.email;
+    const signOut = document.createElement("button");
+    signOut.className = "google-sign-out";
+    signOut.type = "button";
+    signOut.textContent = "Sign out";
+    signOut.addEventListener("click", async () => {
+      signOut.disabled = true;
+      try {
+        const logout = await fetch("/auth/logout", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        if (!logout.ok) throw new Error("Sign-out failed");
+        showSignIn();
+      } catch {
+        signOut.disabled = false;
+        signOut.textContent = "Try again";
+      }
+    });
+    control.append(label, signOut);
+  } catch {
+    control.textContent = "Account unavailable";
+  }
+};
+
 document.getElementById("about-blank-button").addEventListener("click", openHomeAboutBlank);
 
 (function buildHeading() {
