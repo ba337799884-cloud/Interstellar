@@ -142,8 +142,8 @@ function readAuthSession(value) {
 }
 
 app.get("/auth/google", (req, res) => {
-  const { GOOGLE_CLIENT_ID, GOOGLE_REDIRECT_URI, GOOGLE_SESSION_SECRET } = process.env;
-  if (!GOOGLE_CLIENT_ID || !GOOGLE_REDIRECT_URI || !GOOGLE_SESSION_SECRET) {
+  const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI, GOOGLE_SESSION_SECRET } = process.env;
+  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET || !GOOGLE_REDIRECT_URI || !GOOGLE_SESSION_SECRET) {
     return res.status(503).send("Google sign-in is not configured. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI, and GOOGLE_SESSION_SECRET.");
   }
   const state = randomBytes(32).toString("base64url");
@@ -225,13 +225,8 @@ app.get("/auth/me", (req, res) => {
   return res.set("Cache-Control", "no-store").json({ authenticated: true, user });
 });
 
-app.post("/auth/logout", (_req, res) => {
-  res.clearCookie("interstellar_session", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-  });
+app.post("/auth/logout", (req, res) => {
+  res.clearCookie("interstellar_session", AUTH_COOKIE_OPTIONS(req));
   return res.sendStatus(204);
 });
 
