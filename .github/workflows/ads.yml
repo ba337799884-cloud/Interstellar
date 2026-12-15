@@ -29,9 +29,9 @@ jobs:
             git checkout -b Ad-Free origin/main
           fi
 
-      - name: Remove ad script block from m1.js
+      - name: Remove legacy ad script block from main.js
         run: |
-          sed -i '/const blockedHostnames/,/^\s*}\s*$/d' static/assets/js/m1.js
+          sed -i '/const blockedHostnames/,/^\s*}\s*$/d' static/assets/js/main.js
 
       - name: Commit changes
         run: |
@@ -39,7 +39,7 @@ jobs:
             echo "No changes detected"
           else
             git add static/assets/js/m1.js
-            git commit -m "Remove ad injection block from m1.js"
+            git commit -m "Remove legacy ad injection block from main.js"
           fi
 
       - name: Push changes
