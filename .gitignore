@@ -12,3 +12,8 @@ analysis/
 .hintrc
 .gitpod.yml 
 *.env
+
+# Local environment files and OAuth secrets
+.env
+.env.*
+!.env.example
